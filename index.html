@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#191a26" />
+    <link rel="icon" href="/forma.svg" type="image/svg+xml" />
+    <title>Forma — локальная студия Typst</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar" aria-label="Обозреватель проекта">
+        <div class="brand">
+          <img src="/forma.svg" alt="" width="34" height="34" /><span>Forma</span
+          ><span class="brand-sub">Typst Studio</span>
+        </div>
+        <div class="side-content">
+          <button class="project-switch" data-action="project" title="Открыть или создать проект">
+            <span class="project-ico" data-icon="folder-open"></span
+            ><span class="project-info"
+              ><small>Текущий проект</small><strong id="project-name">Загрузка…</strong></span
+            ><i data-icon="chevrons-up-down"></i>
+          </button>
+          <div class="side-section">
+            <span>Файлы проекта</span>
+            <div class="tools">
+              <button data-action="new-file" title="Создать файл" aria-label="Создать файл">
+                <i data-icon="file-plus-2"></i></button
+              ><button data-action="new-folder" title="Создать папку" aria-label="Создать папку">
+                <i data-icon="folder-plus"></i></button
+              ><button data-action="refresh" title="Обновить файлы" aria-label="Обновить файлы">
+                <i data-icon="refresh-cw"></i>
+              </button>
+            </div>
+          </div>
+          <div id="tree" role="group" aria-label="Файлы"></div>
+          <div class="side-actions">
+            <div class="side-section">Инструменты</div>
+            <button data-action="import"><i data-icon="file-input"></i>Импорт документа</button>
+            <button data-action="image"><i data-icon="image-plus"></i>Вставить изображение</button>
+          </div>
+        </div>
+        <div class="side-bottom">
+          <button data-action="keys"><i data-icon="keyboard"></i>Горячие клавиши</button>
+        </div>
+      </aside>
+      <header class="topbar">
+        <button
+          class="icon-btn side-toggle"
+          data-action="sidebar"
+          aria-label="Показать или скрыть файлы"
+          title="Показать или скрыть файлы"
+        >
+          <i data-icon="panel-left"></i>
+        </button>
+        <div class="crumb">
+          <span>Проекты</span><i data-icon="chevron-right"></i
+          ><button data-action="project" id="crumb-project">…</button>
+        </div>
+        <span class="top-spacer"></span><span class="local-badge"><span class="dot"></span>Локально</span>
+        <button class="pdf-btn" data-action="pdf"><i data-icon="download"></i>Экспорт PDF</button>
+      </header>
+      <main class="panes">
+        <section class="source pane" aria-label="Исходный код">
+          <div class="pane-head">
+            <span class="pane-title"><i data-icon="square-code"></i>Редактор</span>
+            <div class="tools">
+              <button class="icon-btn" data-action="search" aria-label="Найти в файле" title="Найти в файле">
+                <i data-icon="search"></i></button
+              ><button
+                class="icon-btn"
+                data-action="source-menu"
+                aria-label="Действия с файлом"
+                title="Действия с файлом"
+              >
+                <i data-icon="ellipsis"></i>
+              </button>
+            </div>
+          </div>
+          <div id="tabs" role="tablist" aria-label="Открытые файлы"></div>
+          <div id="editor"></div>
+          <div id="file-other" hidden></div>
+        </section>
+        <div
+          id="splitter"
+          role="separator"
+          aria-label="Ширина редактора"
+          tabindex="0"
+          aria-orientation="vertical"
+        ></div>
+        <section class="preview pane" aria-label="Предпросмотр">
+          <div class="pane-head">
+            <span class="pane-title"><i data-icon="book-open"></i>Предпросмотр</span
+            ><button
+              class="live"
+              data-action="live"
+              aria-pressed="true"
+              title="Приостановить автоматическую сборку"
+            >
+              <span class="dot"></span><span id="live-text">Live</span>
+            </button>
+          </div>
+          <div class="preview-tools">
+            <div class="pager">
+              <button
+                class="icon-btn"
+                data-action="prev"
+                title="Предыдущая страница"
+                aria-label="Предыдущая страница"
+              >
+                <i data-icon="chevron-left"></i></button
+              ><span id="page-count">– / –</span
+              ><button
+                class="icon-btn"
+                data-action="next"
+                title="Следующая страница"
+                aria-label="Следующая страница"
+              >
+                <i data-icon="chevron-right"></i>
+              </button>
+            </div>
+            <div class="tools">
+              <button class="icon-btn" data-action="zoom-out" title="Уменьшить" aria-label="Уменьшить">
+                <i data-icon="minus"></i></button
+              ><button class="zoom-label" data-action="zoom-fit" title="Вписать по ширине">100%</button
+              ><button class="icon-btn" data-action="zoom-in" title="Увеличить" aria-label="Увеличить">
+                <i data-icon="plus"></i></button
+              ><span class="tool-divider"></span
+              ><button
+                class="icon-btn"
+                data-action="expand"
+                title="Развернуть предпросмотр"
+                aria-label="Развернуть предпросмотр"
+              >
+                <i data-icon="maximize-2"></i>
+              </button>
+            </div>
+          </div>
+          <div id="canvas">
+            <div id="sheets" aria-label="Страницы документа"></div>
+            <div id="preview-empty">Подготовка предпросмотра…</div>
+          </div>
+          <div id="build-problem" hidden></div>
+        </section>
+      </main>
+      <footer class="statusbar">
+        <button class="mobile-view" data-action="mobile-view">Предпросмотр</button
+        ><span id="build-state"><i data-icon="loader-circle"></i>Подготовка</span><span id="build-time"></span
+        ><span class="status-spacer"></span><span id="save-state"></span><span id="cursor">Стр 1, кол 1</span
+        ><span id="file-lang">Typst</span><span class="encoding">UTF-8</span>
+      </footer>
+    </div>
+    <div id="menu" hidden></div>
+    <dialog id="dialog"><div id="dialog-body"></div></dialog>
+    <div id="toast" role="status" hidden></div>
+    <input type="file" id="image-input" accept=".png,.jpg,.jpeg,.svg,.gif,.webp" multiple hidden />
+    <input type="file" id="import-input" accept=".md,.markdown,.tex,.latex" hidden />
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

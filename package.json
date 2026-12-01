@@ -1,0 +1,35 @@
+{
+  "name": "forma-typst-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Локальный редактор проектов Typst",
+  "scripts": {
+    "setup": "node scripts/setup-tools.mjs",
+    "build": "vite build",
+    "start": "node scripts/start.mjs",
+    "test": "node --test scripts/test-server.mjs",
+    "test:editor": "npm run build && node --test scripts/test-editor.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@lezer/highlight": "^1.2.5",
+    "codemirror-lang-typst": "^0.6.0",
+    "lucide": "^1.85.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1",
+    "vite": "^8.4.0"
+  }
+}

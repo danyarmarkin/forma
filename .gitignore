@@ -1,0 +1,15 @@
+node_modules/
+dist/
+tools/bin/
+.DS_Store
+*.log
+
+# Keep local editor state and personal imports out of the bundled example.
+.typst-studio.json
+examples/field-notes/**
+!examples/field-notes/main.typ
+!examples/field-notes/styles.typ
+!examples/field-notes/assets/
+!examples/field-notes/assets/relief.png
+!examples/field-notes/chapters/
+!examples/field-notes/chapters/observations.typ

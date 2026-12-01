@@ -1,0 +1,181 @@
+.typst-source.cm-editor {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: #fcfcfd;
+  color: #393946;
+  font-size: 13px;
+  text-align: left;
+}
+.typst-source.cm-editor.cm-focused {
+  outline: none;
+}
+.typst-source .cm-scroller {
+  font-family: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  font-size: 13px;
+  font-variant-ligatures: none;
+  line-height: 1.8;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d3d5dc transparent;
+}
+.typst-source .cm-content {
+  padding: 18px 0 64px;
+  caret-color: #5450a0;
+}
+.typst-source .cm-line {
+  padding-left: 9px;
+  padding-right: 17px;
+}
+.typst-source .cm-gutters {
+  background: #fcfcfd;
+  border-right: 0;
+  color: #a4a4b0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.typst-source .cm-lineNumbers .cm-gutterElement {
+  padding: 0 8px 0 12px;
+  min-width: 29px;
+}
+.typst-source .cm-activeLine,
+.typst-source .cm-activeLineGutter {
+  background-color: #f3f3f8;
+}
+.typst-source .cm-activeLineGutter {
+  color: #696181;
+}
+.typst-source .cm-cursor {
+  border-left-color: #59529c;
+}
+.typst-source.cm-focused .cm-selectionBackground,
+.typst-source .cm-selectionBackground {
+  background-color: #dcd9ef;
+}
+.typst-source .cm-selectionMatch {
+  background-color: #e8e7f2;
+}
+.typst-source .cm-matchingBracket {
+  background-color: #e6e2f6;
+  outline: 1px solid #c5bedf;
+}
+.typst-source .cm-panels,
+.typst-source .cm-tooltip {
+  color: #373440;
+  font:
+    12px/1.5 'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+.typst-source .cm-panels {
+  background: #f7f7fa;
+  border-color: #dedee6;
+}
+.typst-source .cm-panel.cm-search {
+  padding: 8px 30px 8px 11px;
+}
+.typst-source .cm-search button,
+.typst-source .cm-search input {
+  font: inherit;
+}
+.typst-source .cm-search input[type='text'],
+.typst-source .cm-search input.cm-textfield {
+  max-width: 50%;
+  padding: 4px 7px;
+  color: inherit;
+  border: 1px solid #d5d4df;
+  border-radius: 4px;
+  background: #fff;
+}
+.typst-source .cm-search .cm-button {
+  background: #fff;
+  color: #555160;
+  border: 1px solid #d5d4df;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.typst-source .cm-search label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.typst-source .cm-search label input {
+  accent-color: #625e9d;
+}
+.typst-source .cm-searchMatch {
+  background: #ffe4a3;
+}
+.typst-source .cm-searchMatch-selected {
+  background: #f4c864;
+}
+.typst-source .cm-tooltip {
+  border: 1px solid #dcdae5;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 4px 16px #23223f18;
+}
+.typst-source .cm-tooltip-autocomplete ul {
+  font:
+    12px/1.65 'IBM Plex Mono',
+    monospace;
+  padding: 4px;
+  max-width: min(390px, 85vw);
+}
+.typst-source .cm-tooltip-autocomplete ul li {
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+.typst-source .cm-tooltip-autocomplete ul li[aria-selected] {
+  background: #efedf8;
+  color: #45416f;
+}
+.typst-source .cm-completionIcon {
+  color: #8279ab;
+  opacity: 1;
+}
+.typst-source .cm-completionDetail {
+  color: #747080;
+  font:
+    10px/1.4 'Inter',
+    sans-serif;
+  margin-left: 12px;
+}
+.typst-source .cm-completionMatchedText {
+  color: #484084;
+  font-weight: 600;
+  text-decoration: none;
+}
+.typst-source .cm-completionInfo {
+  max-width: min(300px, 82vw);
+  padding: 0;
+}
+.typst-source .typst-signature {
+  max-width: min(330px, 82vw);
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+}
+.typst-source .typst-signature code {
+  font:
+    11px/1.6 'IBM Plex Mono',
+    monospace;
+  color: #65559a;
+}
+.typst-source .typst-signature div {
+  margin-top: 5px;
+}
+.typst-source .cm-tooltip-lint {
+  padding: 3px 5px;
+  max-width: min(350px, 84vw);
+}
+@media (max-width: 700px) {
+  .typst-source .cm-lineNumbers .cm-gutterElement {
+    padding-left: 7px;
+    padding-right: 5px;
+  }
+  .typst-source .cm-content {
+    padding-top: 12px;
+  }
+}

@@ -1,0 +1,37 @@
+#sheets {
+  overflow-anchor: none;
+}
+#sheets:empty {
+  display: none;
+}
+#build-problem.warnings {
+  background: #fffbf2;
+  color: #806127;
+  border-top-color: #e8dfc7;
+}
+#build-problem .diagnostic-row + .diagnostic-row {
+  margin-top: 7px;
+}
+#build-problem .diagnostic-row button,
+.diagnostic-location {
+  padding: 0;
+  font:
+    11px/1.5 'IBM Plex Mono',
+    monospace;
+}
+#build-problem .diagnostic-row pre {
+  margin: 2px 0;
+}
+.statusbar .warning {
+  color: #8b6628;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .statusbar .building .icon {
+    animation: studio-compiling 0.85s linear infinite;
+  }
+  @keyframes studio-compiling {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "typst": {
+    "repo": "typst/typst",
+    "tag": "v0.15.1",
+    "version": "0.15.1",
+    "platforms": {
+      "darwin-arm64": {
+        "name": "typst-aarch64-apple-darwin.tar.xz",
+        "sha256": "48f62ed034aa3a7978309579ac6ca00045e2ef0da73114e8af27cfd8e74dc05a",
+        "assetId": 480299147
+      },
+      "darwin-x64": {
+        "name": "typst-x86_64-apple-darwin.tar.xz",
+        "sha256": "7f9fdd9584866245de9a79e0add8f9236fae6f40a8a45e2c4771ccc14db4e0fa",
+        "assetId": 480300018
+      },
+      "linux-x64": {
+        "name": "typst-x86_64-unknown-linux-musl.tar.xz",
+        "sha256": "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c",
+        "assetId": 480300761
+      },
+      "linux-arm64": {
+        "name": "typst-aarch64-unknown-linux-musl.tar.xz",
+        "sha256": "5aa8d74a3d906e60ea12a66ac2f37f8eef1b14cbad7182a745e393a10c23dcee",
+        "assetId": 480300408
+      },
+      "win32-x64": {
+        "name": "typst-x86_64-pc-windows-msvc.zip",
+        "sha256": "19ce3551153c2fe7ee9fa2f95208310c8f4d3209fedb699e0333faf8913f6736",
+        "assetId": 480303335
+      },
+      "win32-arm64": {
+        "name": "typst-aarch64-pc-windows-msvc.zip",
+        "sha256": "4ab28e1b71ec3184d38d580ab797f499b6770d952b6b19167be5cea5c2662e14",
+        "assetId": 480303574
+      }
+    }
+  },
+  "pandoc": {
+    "repo": "jgm/pandoc",
+    "tag": "3.14",
+    "version": "3.14",
+    "platforms": {
+      "darwin-arm64": {
+        "name": "pandoc-3.14-arm64-macOS.zip",
+        "sha256": "58d6593884fec9d4424b641b92503c316d9c36decb2891ff8d73ae74dd3b6304",
+        "assetId": 738063061
+      },
+      "darwin-x64": {
+        "name": "pandoc-3.14-x86_64-macOS.zip",
+        "sha256": "891708579061e7b1c1a6ce0df30ebb3cb2b6d0ca045ed3c8554ab830c1e0c270",
+        "assetId": 738065864
+      },
+      "linux-x64": {
+        "name": "pandoc-3.14-linux-amd64.tar.gz",
+        "sha256": "c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8",
+        "assetId": 738063449
+      },
+      "linux-arm64": {
+        "name": "pandoc-3.14-linux-arm64.tar.gz",
+        "sha256": "c692f3d78a415741bbbac4cdbbbe26fa7edca1f43d2301b982fbf4009cc8cf7f",
+        "assetId": 738063997
+      },
+      "win32-x64": {
+        "name": "pandoc-3.14-windows-x86_64.zip",
+        "sha256": "0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b",
+        "assetId": 738065141
+      },
+      "win32-arm64": {
+        "name": "pandoc-3.14-windows-x86_64.zip",
+        "sha256": "0144b96e8c7b023fd382ec5ef5bdc475e873f1019d6fa72502492df2c9a94a3b",
+        "assetId": 738065141
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { cacheCover } from './gallery.mjs';
 import { HttpError, resolveFile, uniqueFile, uploadName } from './projects.mjs';
 
 export const studioRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -75,6 +76,7 @@ export async function preview(project, signal) {
     const pages = (await fs.readdir(dir)).filter(file => /^page-\d+\.svg$/.test(file))
       .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
     if (!pages.length) throw new HttpError(422, 'Сборка не создала ни одной страницы.');
+    await cacheCover(project.root, path.join(dir, pages[0]));
     snapshots.set(id, new Set(pages));
     const previous = history.get(project.id) || [];
     previous.push(id);

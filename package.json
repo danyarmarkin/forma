@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "node scripts/start.mjs",
     "test": "node --test scripts/test-server.mjs",
-    "test:editor": "npm run build && node --test scripts/test-editor.mjs"
+    "test:editor": "npm run build && node --test scripts/test-editor.mjs scripts/test-math.mjs scripts/test-gallery.mjs scripts/test-symbols.mjs",
+    "symbols:check": "node scripts/sync-symbols.mjs --check"
   },
   "engines": {
     "node": ">=22.12.0"

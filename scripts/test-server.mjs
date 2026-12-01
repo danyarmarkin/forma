@@ -200,4 +200,38 @@ test('Локальные проекты Typst', { timeout: 90000 }, async t => {
       await next.stop();
     }
   });
+
+  await t.test('Главные файлы независимы в параллельных сборках и переносятся вместе с папкой', async () => {
+    const root = path.join(temp, 'Несколько документов');
+    await fs.mkdir(path.join(root, 'docs'), { recursive: true });
+    await fs.writeFile(path.join(root, 'docs', 'book.typ'), '= Book\n#pagebreak()\nPart two');
+    await fs.writeFile(path.join(root, 'docs', 'letter.typ'), '= Letter');
+    await fs.writeFile(path.join(root, 'chapter.typ'), '= A chapter');
+    await fs.writeFile(path.join(root, '.typst-studio.json'), JSON.stringify({ entry: 'docs/book.typ' }));
+    const legacy = await post('open', { path: root });
+    id = legacy.id;
+    assert.deepEqual(legacy.entries, ['docs/book.typ']);
+    const added = await post('entry', { path: 'docs/letter.typ', action: 'add' });
+    assert.deepEqual(added.entries, ['docs/book.typ', 'docs/letter.typ']);
+    assert.equal(added.entry, 'docs/book.typ');
+    const builds = await Promise.all(added.entries.map(entry => post('preview', { entry })));
+    assert.deepEqual(builds.map(result => result.pages.length), [2, 1]);
+    const pdfs = await Promise.all(added.entries.map(entry => request(urlFor('pdf') + '&entry=' + encodeURIComponent(entry))));
+    for (const [i, response] of pdfs.entries()) {
+      assert.match(response.headers.get('content-disposition'), new RegExp(i ? 'letter\\.pdf' : 'book\\.pdf'));
+      const bytes = Buffer.from(await response.arrayBuffer());
+      assert.equal(bytes.toString('ascii', 0, 5), '%PDF-');
+      assert.equal(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)?.length, i ? 1 : 2);
+    }
+    assert.equal((await post('preview')).pages.length, 2);
+    await post('preview', { entry: 'chapter.typ' }, 409);
+    const moved = await post('rename', { path: 'docs', to: 'papers' });
+    assert.deepEqual(moved.entries, ['papers/book.typ', 'papers/letter.typ']);
+    assert.deepEqual((await post('open', { path: root })).entries, moved.entries);
+    for (const entry of moved.entries) await post('entry', { path: entry, action: 'remove' });
+    const empty = await post('open', { path: root });
+    assert.deepEqual(empty.entries, []);
+    assert.equal(empty.entry, null);
+    await post('preview', {}, 422);
+  });
 });

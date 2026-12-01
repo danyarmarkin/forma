@@ -1,10 +1,11 @@
 import http from 'node:http';
+import { listGallery, coverPath } from './gallery.mjs';
 import fs from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import {
-  HttpError, createFile, describe, initialProject, openProject, projectById,
+  HttpError, buildTarget, createFile, describe, initialProject, openProject, projectById,
   readText, renameFile, resolveFile, saveText, serialize, setEntry, uniqueFile, uploadName,
 } from './projects.mjs';
 import { chooseFolder, importDocument, pdf, preview, previewFile, studioRoot } from './compiler.mjs';
@@ -79,6 +80,12 @@ async function api(req, res, url) {
   if (req.method === 'GET') {
     const id = url.searchParams.get('id');
     if (route === '/api/project') return json(res, id ? await describe(projectById(id)) : await initialProject(example));
+    if (route === '/api/gallery') return json(res, await listGallery(example));
+    const cover = route.match(/^\/api\/covers\/([a-f0-9]{64})\.svg$/);
+    if (cover) {
+      res.setHeader('Content-Security-Policy', unsafeDocument);
+      return sendFile(res, coverPath(cover[1]), 'image/svg+xml');
+    }
     const page = route.match(/^\/api\/pages\/([\w-]+)\/(page-\d+\.svg)$/);
     if (page) {
       res.setHeader('Content-Security-Policy', unsafeDocument);
@@ -97,7 +104,7 @@ async function api(req, res, url) {
       return sendFile(res, file, type);
     }
     if (route === '/api/pdf') {
-      const selected = { ...project };
+      const selected = buildTarget(project, url.searchParams.get('entry'));
       const data = await pdf(selected, stop.signal);
       const name = path.parse(selected.entry).name + '.pdf';
       res.writeHead(200, {
@@ -114,11 +121,11 @@ async function api(req, res, url) {
       return json(res, await openProject(target, create));
     }
     const project = projectById(body.id);
-    if (route === '/api/preview') return json(res, await preview(project, stop.signal));
+    if (route === '/api/preview') return json(res, await preview(buildTarget(project, body.entry), stop.signal));
     const actions = {
       '/api/save': () => saveText(project, body), '/api/create': () => createFile(project, body),
       '/api/rename': () => renameFile(project, body),
-      '/api/entry': () => setEntry(project, body.path), '/api/image': () => storeImage(project, body),
+      '/api/entry': () => setEntry(project, body.path, body.action), '/api/image': () => storeImage(project, body),
       '/api/import': () => importDocument(project, body, stop.signal),
     };
     if (actions[route]) return json(res, await serialize(project.id, actions[route]));

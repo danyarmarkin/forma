@@ -1,5 +1,6 @@
 import { snippetCompletion } from '@codemirror/autocomplete';
-import { HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language';
+import { EditorSelection } from '@codemirror/state';
+import { ensureSyntaxTree, HighlightStyle, syntaxHighlighting, syntaxTree } from '@codemirror/language';
 import { hoverTooltip } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import {
@@ -210,6 +211,26 @@ const signaturesOnHover = hoverTooltip(
   },
   { hoverTime: 450 },
 );
+
+export function insertSymbolAtSelections(state, code) {
+  const name = code.replace(/^#/, '');
+  // Parsing the candidate also handles incomplete expressions, e.g. "#let x = "
+  // where the empty right-hand side has no code node in the original tree.
+  const candidate = state.update(state.replaceSelection(name));
+  const tree = ensureSyntaxTree(candidate.state, candidate.state.selection.ranges.at(-1).to, 40) || syntaxTree(candidate.state);
+  return state.changeByRange(range => {
+    const from = candidate.changes.mapPos(range.from, -1);
+    const token = tree.resolveInner(from + 1, -1);
+    const inCode = token.name === 'Ident' && token.from === from;
+    const next = state.sliceDoc(range.to, range.to + 2);
+    const continuesIdentifier = /^[\p{ID_Continue}-]|^\.[\p{ID_Start}_]/u.test(next);
+    let insert = inCode ? name : '#' + name;
+    if (!inCode && continuesIdentifier && !['Str', 'Raw', 'LineComment', 'BlockComment'].includes(token.name)) {
+      insert = `#(${name})`;
+    }
+    return { changes: { from: range.from, to: range.to, insert }, range: EditorSelection.cursor(range.from + insert.length) };
+  });
+}
 
 // The compiler supplies the diagnostic ranges. Keep the parser and the editing
 // services separate so a second linter can't clear errors received from Typst.

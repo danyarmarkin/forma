@@ -38,7 +38,7 @@ function parseDiagnostics(output, project, fallback) {
   return result;
 }
 
-export function createPreview({ getProject, flush, onDiagnostics, openLocation }) {
+export function createPreview({ getProject, getEntry, flush, onDiagnostics, openLocation }) {
   const canvas = $('#canvas');
   const sheets = $('#sheets');
   const empty = $('#preview-empty');
@@ -163,13 +163,15 @@ export function createPreview({ getProject, flush, onDiagnostics, openLocation }
     manualScale = null;
     canvas.scrollTop = canvas.scrollLeft = 0;
     report([], getProject());
-    const hasEntry = Boolean(getProject()?.entry);
+    const hasEntry = Boolean(getEntry());
     empty.hidden = false;
     empty.textContent = hasEntry
       ? live
         ? 'Подготовка предпросмотра…'
         : 'Предпросмотр приостановлен'
-      : 'Создайте или импортируйте файл Typst для предпросмотра.';
+      : getProject()?.files.some(file => file.type === 'file' && /\.typ$/i.test(file.path))
+        ? 'В меню файла Typst выберите «Добавить в главные» для предпросмотра.'
+        : 'Создайте или импортируйте файл Typst для предпросмотра.';
     status(
       hasEntry ? (live ? 'Подготовка' : 'На паузе') : 'Нет документа',
       hasEntry && live ? 'LoaderCircle' : 'BookOpen',
@@ -180,15 +182,16 @@ export function createPreview({ getProject, flush, onDiagnostics, openLocation }
   async function build() {
     cancel();
     const project = getProject();
-    if (!project?.entry) {
+    const entry = getEntry();
+    if (!entry) {
       reset();
       return false;
     }
     const job = generation;
-    const { id, entry } = project;
+    const { id } = project;
     const request = new AbortController();
     controller = request;
-    const active = () => job === generation && getProject()?.id === id && getProject()?.entry === entry;
+    const active = () => job === generation && getProject()?.id === id && getEntry() === entry;
     const staged = [];
     const stopImages = () => {
       for (const img of staged) img.removeAttribute('src');
@@ -202,7 +205,7 @@ export function createPreview({ getProject, flush, onDiagnostics, openLocation }
     try {
       await flush();
       if (!active()) return false;
-      const result = await api('preview', { id }, null, request.signal);
+      const result = await api('preview', { id, entry }, null, request.signal);
       if (!active()) return false;
       for (const [index, url] of result.pages.entries()) {
         const img = new Image();
@@ -260,7 +263,7 @@ export function createPreview({ getProject, flush, onDiagnostics, openLocation }
     $('#live-text').textContent = live ? 'Live' : 'Пауза';
     if (live) return build();
     cancel();
-    if (!pages.length && getProject()?.entry) empty.textContent = 'Предпросмотр приостановлен';
+    if (!pages.length && getEntry()) empty.textContent = 'Предпросмотр приостановлен';
     status('На паузе', 'BookOpen');
   }
 

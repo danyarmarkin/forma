@@ -53,10 +53,11 @@
         >
           <i data-icon="panel-left"></i>
         </button>
-        <div class="crumb">
-          <span>Проекты</span><i data-icon="chevron-right"></i
-          ><button data-action="project" id="crumb-project">…</button>
-        </div>
+        <nav class="workspace-nav" aria-label="Разделы Forma">
+          <button data-screen="projects"><i data-icon="layout-grid"></i>Проекты</button>
+          <button data-screen="editor" aria-current="page"><i data-icon="square-code"></i>Редактор</button>
+          <button data-screen="symbols"><i data-icon="omega"></i>Символы</button>
+        </nav>
         <span class="top-spacer"></span><span class="local-badge"><span class="dot"></span>Локально</span>
         <button class="pdf-btn" data-action="pdf"><i data-icon="download"></i>Экспорт PDF</button>
       </header>
@@ -143,6 +144,8 @@
           <div id="build-problem" hidden></div>
         </section>
       </main>
+      <main id="gallery-view" class="workspace-screen" aria-label="Галерея проектов" hidden></main>
+      <main id="wiki-view" class="workspace-screen" aria-label="Справочник символов" hidden></main>
       <footer class="statusbar">
         <button class="mobile-view" data-action="mobile-view">Предпросмотр</button
         ><span id="build-state"><i data-icon="loader-circle"></i>Подготовка</span><span id="build-time"></span

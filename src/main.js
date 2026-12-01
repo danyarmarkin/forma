@@ -1,4 +1,5 @@
 import './app.css';
+import { createGallery } from './gallery.js';
 import { createEditor } from './editor.js';
 import { createPreview } from './preview.js';
 import {
@@ -20,6 +21,7 @@ import {
 initIcons();
 let project,
   active = '',
+  lastMain = '',
   selectedFolder = '',
   requestNumber = 0;
 let files = new Map(),
@@ -36,6 +38,17 @@ const isTyp = (path) => /\.typ$/i.test(path);
 const dirty = (doc) => doc?.kind === 'text' && doc.text !== doc.saved;
 const unsaved = () => [...files.values()].filter(dirty);
 const current = () => files.get(active);
+const targetLabel = el('span', 'main-file-label');
+$('.preview .pane-title').append(targetLabel);
+function buildEntry() {
+  const entries = project?.entries || [];
+  if (entries.includes(active)) return active;
+  return entries.includes(lastMain) ? lastMain : project?.entry;
+}
+function rememberMain(path) {
+  lastMain = path || '';
+  sessionStorage.setItem('forma.main:' + project.root, lastMain);
+}
 const source = createEditor($('#editor'), {
   onChange(path, text) {
     const doc = files.get(path);
@@ -70,6 +83,7 @@ const source = createEditor($('#editor'), {
 });
 const preview = createPreview({
   getProject: () => project,
+  getEntry: buildEntry,
   flush,
   onDiagnostics(items) {
     diagnostics = items;
@@ -206,30 +220,38 @@ function renderTree() {
     const parents = parts.slice(0, -1);
     if (parents.some((_, i) => !expanded.has(parents.slice(0, i + 1).join('/')))) continue;
     const directory = file.type === 'directory';
-    const entry = project.entry === file.path;
+    const entry = project.entries.includes(file.path);
+    const target = entry && buildEntry() === file.path;
     const row = el('button', 'tree-row' + (active === file.path ? ' active' : ''));
     row.style.setProperty('--depth', String(parents.length));
-    row.title = file.path + (entry ? ' · Главный файл' : '');
+    row.title = file.path + (target ? ' · Текущая цель сборки' : entry ? ' · Главный файл' : '');
     if (directory) row.setAttribute('aria-expanded', String(expanded.has(file.path)));
     const chev = el('span', 'chev');
     if (directory) chev.append(icon(expanded.has(file.path) ? 'ChevronDown' : 'ChevronRight'));
     row.append(chev, mark(file.path, directory), el('span', 'name', parts.at(-1)));
-    if (entry) row.append(el('span', 'entry-dot'));
+    if (entry) {
+      const marker = el('span', 'entry-dot' + (target ? ' current-main' : ''));
+      marker.setAttribute('role', 'img');
+      marker.setAttribute('aria-label', target ? 'Текущая цель сборки' : 'Главный файл');
+      row.append(marker);
+    }
     row.addEventListener('click', () => {
       if (directory) {
         if (expanded.has(file.path)) expanded.delete(file.path);
         else expanded.add(file.path);
         selectedFolder = file.path;
         renderTree();
-      } else guard(() => openFile(file.path));
+      } else
+        guard(async () => {
+          navigate('editor');
+          await openFile(file.path);
+        });
     });
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       popup(row, [
         ['Переименовать', 'FileText', () => renameDialog(file.path)],
-        ...(isTyp(file.path) && !directory
-          ? [['Назначить главным', 'Star', () => setEntry(file.path), entry]]
-          : []),
+        ...(isTyp(file.path) && !directory ? [mainAction(file.path)] : []),
         ...(directory ? [['Создать файл здесь', 'FilePlus2', () => createDialog('file', file.path)]] : []),
       ]);
     });
@@ -263,7 +285,16 @@ function renderTabs() {
   tabs.querySelector('.selected')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function renderFiles() {
-  $('#project-name').textContent = $('#crumb-project').textContent = project.name;
+  const target = buildEntry();
+  if ((target || '') !== lastMain) {
+    rememberMain(target);
+    preview.reset();
+    preview.schedule();
+  }
+  targetLabel.hidden = !target || project.entries.length < 2;
+  targetLabel.textContent = target || '';
+  targetLabel.title = target ? 'Цель сборки · ' + target : '';
+  $('#project-name').textContent = project.name;
   $('.project-switch').title = project.root + ' · Открыть или создать проект';
   document.title = (active ? base(active) + ' · ' : '') + project.name + ' — Forma';
   renderTree();
@@ -292,7 +323,8 @@ function renderFiles() {
     : '';
   $('[data-action="image"]').disabled = !isTyp(active);
   $('[data-action="search"]').disabled = doc?.kind !== 'text';
-  $('[data-action="pdf"]').disabled = !project.entry;
+  $('[data-action="pdf"]').disabled = !target;
+  $('[data-action="pdf"]').title = target ? 'Экспорт PDF · ' + target : 'Выберите главный файл';
 }
 async function openFile(path) {
   if (!project || !path || changingProject) return;
@@ -341,6 +373,7 @@ async function applyProject(next) {
   active = '';
   diagnostics = [];
   project = next;
+  lastMain = sessionStorage.getItem('forma.main:' + next.root) || '';
   expanded = new Set(
     next.files.length <= 12 ? next.files.filter((f) => f.type === 'directory').map((f) => f.path) : [],
   );
@@ -348,8 +381,9 @@ async function applyProject(next) {
   selectedFolder = '';
   preview.reset();
   renderFiles();
-  const first = project.entry || project.files.find((f) => f.type === 'file')?.path;
+  const first = buildEntry() || project.files.find((f) => f.type === 'file')?.path;
   if (first) await openFile(first);
+  if (!screen) navigate(location.hash.slice(1), 'restore');
   await preview.build();
 }
 async function switchProject(path, create = false) {
@@ -362,6 +396,7 @@ async function switchProject(path, create = false) {
     await flush();
     changingProject = false;
     closeModal();
+    navigate('editor');
     await applyProject(next);
   } finally {
     changingProject = false;
@@ -416,11 +451,20 @@ function createDialog(type, folder = selectedFolder) {
     },
   });
 }
-async function setEntry(path) {
+function mainAction(path) {
+  const included = project.entries.includes(path);
+  return [
+    included ? 'Убрать из главных' : 'Добавить в главные',
+    'Star',
+    () => setEntry(path, included ? 'remove' : 'add'),
+    !isTyp(path),
+  ];
+}
+async function setEntry(path, action) {
   await flush();
-  project = await api('entry', { id: project.id, path });
+  project = await api('entry', { id: project.id, path, action });
   renderFiles();
-  await preview.build();
+  if (preview.isLive()) await preview.build();
 }
 function renameDialog(path) {
   const box = modal('Переименовать');
@@ -433,9 +477,14 @@ function renameDialog(path) {
       if (to === path) return closeModal();
       await flush();
       const before = active;
+      const target = buildEntry();
       project = await api('rename', { id: project.id, path, to });
       closeModal();
-      const moved = (name) => name === path || name.startsWith(path + '/');
+      const moved = (name) => name === path || name?.startsWith(path + '/');
+      if (moved(target)) {
+        rememberMain(to + target.slice(path.length));
+        preview.reset();
+      }
       for (const name of [...files.keys()].filter(moved)) {
         source.close(name);
         files.delete(name);
@@ -457,7 +506,8 @@ async function refresh(paths = null) {
   const next = await api('project', undefined, { id });
   if (scope !== files) return;
   const treeChanged =
-    project.entry !== next.entry ||
+    project.entries.length !== next.entries.length ||
+    project.entries.some((path, i) => path !== next.entries[i]) ||
     project.files.length !== next.files.length ||
     project.files.some((f, i) => f.path !== next.files[i].path || f.type !== next.files[i].type);
   const known = new Set(next.files.map((f) => f.path));
@@ -493,7 +543,7 @@ async function refresh(paths = null) {
       needsBuild = needsRender = true;
     }
   }
-  if (!active && project.entry && treeChanged) await openFile(project.entry);
+  if (!active && buildEntry() && treeChanged) await openFile(buildEntry());
   if (needsRender) renderFiles();
   if (needsBuild) preview.schedule();
 }
@@ -551,7 +601,7 @@ async function importFile(file) {
   project = result.project;
   await openFile(result.path);
   if (result.warnings) toast(result.warnings);
-  if (project.entry === result.path) await preview.build();
+  if (project.entries.includes(result.path)) await preview.build();
   else {
     const box = modal('Документ импортирован');
     box.append(
@@ -559,14 +609,18 @@ async function importFile(file) {
       el(
         'p',
         'hint',
-        'В предпросмотре сейчас собирается ' + project.entry + '. Сделать импортированный документ главным?',
+        buildEntry()
+          ? 'Сейчас собирается ' +
+              buildEntry() +
+              '. Добавить импортированный документ в главные для отдельной сборки?'
+          : 'Добавить импортированный документ в главные для отдельной сборки?',
       ),
     );
     const row = el('div', 'button-row');
     row.append(
-      button('Сделать главным', 'primary-btn', async () => {
+      button('Добавить в главные', 'primary-btn', async () => {
         closeModal();
-        await setEntry(result.path);
+        await setEntry(result.path, 'add');
       }),
       button('Оставить как есть', 'secondary-btn', closeModal),
     );
@@ -575,12 +629,14 @@ async function importFile(file) {
 }
 async function exportPdf() {
   const b = $('[data-action="pdf"]');
+  const id = project.id;
+  const entry = buildEntry();
+  if (!entry) return;
   b.disabled = true;
   try {
     await flush();
-    const id = project.id,
-      name = base(project.entry).replace(/\.typ$/i, '.pdf');
-    const pdf = await api('pdf', undefined, { id });
+    const name = base(entry).replace(/\.typ$/i, '.pdf');
+    const pdf = await api('pdf', undefined, { id, entry });
     const url = URL.createObjectURL(pdf),
       link = el('a');
     link.href = url;
@@ -591,7 +647,7 @@ async function exportPdf() {
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast('PDF собран · ' + name);
   } finally {
-    b.disabled = !project?.entry;
+    b.disabled = !buildEntry();
   }
 }
 function keysDialog() {
@@ -616,12 +672,12 @@ function sourceMenu() {
   popup($('[data-action="source-menu"]'), [
     ['Найти в файле', 'Search', () => source.search(), current()?.kind !== 'text'],
     ['Показать подсказки', 'SquareCode', () => source.complete(), !isTyp(active)],
-    ['Назначить главным', 'Star', () => setEntry(active), !isTyp(active) || active === project.entry],
+    mainAction(active),
     ['Переименовать', 'FileText', () => renameDialog(active), !active],
     ...(current()?.conflict
       ? [['Разрешить конфликт', 'CircleAlert', () => conflictDialog(active, current())]]
       : []),
-    ['Собрать сейчас', 'RefreshCw', () => preview.build(), !project.entry],
+    ['Собрать сейчас', 'RefreshCw', () => preview.build(), !buildEntry()],
   ]);
 }
 let imageTarget;
@@ -669,6 +725,7 @@ const actions = {
 document.addEventListener('click', (event) => {
   const node = event.target.closest('[data-action]');
   if (!node || node.disabled || !actions[node.dataset.action]) return;
+  if (['new-file', 'new-folder', 'image', 'import'].includes(node.dataset.action)) navigate('editor');
   guard(actions[node.dataset.action]);
 });
 $('#image-input').addEventListener('change', (event) => {
@@ -723,6 +780,68 @@ splitter.addEventListener('keydown', (event) => {
   event.preventDefault();
   setSplit(Number(splitter.getAttribute('aria-valuenow')) + (event.key === 'ArrowRight' ? 2 : -2));
 });
+const gallery = createGallery($('#gallery-view'), {
+  getProject: () => project,
+  open: async (root) => {
+    if (root === project?.root) {
+      navigate('editor');
+      return;
+    }
+    await switchProject(root);
+  },
+  choose: () => projectDialog(),
+  create: () => projectDialog(true),
+});
+
+let screen, wikiModule, wikiInstance;
+function navigate(name, historyMode = 'push') {
+  if (!['editor', 'projects', 'symbols'].includes(name)) name = 'editor';
+  if (name === screen) return;
+  if (screen === 'symbols') wikiInstance?.hide();
+  screen = name;
+  if (historyMode === 'push') history.pushState(null, '', '#' + name);
+  $('#app').dataset.screen = name;
+  $('#app').classList.remove('side-overlay');
+  $('.panes').hidden = name !== 'editor';
+  $('.statusbar').hidden = name !== 'editor';
+  $('[data-action="pdf"]').hidden = name !== 'editor';
+  $('#gallery-view').hidden = name !== 'projects';
+  $('#wiki-view').hidden = name !== 'symbols';
+  for (const link of document.querySelectorAll('[data-screen]')) {
+    if (link.tagName !== 'BUTTON') continue;
+    if (link.dataset.screen === name) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (name === 'projects') guard(() => gallery.show());
+  else if (name === 'symbols')
+    guard(async () => {
+      wikiModule ??= import('./wiki.js')
+        .then(({ createWiki }) =>
+          createWiki($('#wiki-view'), {
+            canInsert: () => isTyp(active) && current()?.kind === 'text',
+            onBack: () => navigate('editor'),
+            onInsert: (code) => {
+              if (!isTyp(active) || current()?.kind !== 'text') return;
+              navigate('editor');
+              $('#app').classList.remove('mobile-preview', 'full-preview');
+              $('.mobile-view').textContent = 'Предпросмотр';
+              source.insertSymbol(code);
+            },
+          }),
+        )
+        .catch((error) => {
+          wikiModule = null;
+          throw error;
+        });
+      wikiInstance = await wikiModule;
+      if (screen === 'symbols') wikiInstance.show();
+    });
+  else requestAnimationFrame(() => preview.resize());
+}
+for (const tab of document.querySelectorAll('.workspace-nav button')) {
+  tab.addEventListener('click', () => navigate(tab.dataset.screen));
+}
+window.addEventListener('popstate', () => navigate(location.hash.slice(1), 'restore'));
 guard(async () => {
   await applyProject(await api('project'));
 });

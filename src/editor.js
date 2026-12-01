@@ -23,6 +23,7 @@ import {
   autocompletion,
   closeBrackets,
   closeBracketsKeymap,
+  closeCompletion,
   completionKeymap,
   nextSnippetField,
   prevSnippetField,
@@ -30,7 +31,8 @@ import {
 } from '@codemirror/autocomplete';
 import { highlightSelectionMatches, openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import { setDiagnostics as lintDiagnostics } from '@codemirror/lint';
-import { completionSource, typstLanguage } from './language/typst.js';
+import { completionSource, insertSymbolAtSelections, typstLanguage } from './language/typst.js';
+import { mathEditing } from './language/math.js';
 import './editor.css';
 
 const phrases = EditorState.phrases.of({
@@ -125,6 +127,7 @@ export function createEditor(parent, options = {}) {
         typst
           ? [
               typstLanguage,
+              mathEditing,
               closeBrackets(),
               autocompletion({
                 override: [completionSource(path, options)],
@@ -174,13 +177,17 @@ export function createEditor(parent, options = {}) {
 
   const view = new EditorView({ parent, state: makeState('', '') });
 
-  function remember() {
-    if (current) files.set(current, { state: view.state, scroll: view.scrollSnapshot() });
+  function leaveFile(keepState = false) {
+    // Cancel debounced queries while their completion field still belongs to
+    // this view. The next document can have a different set of extensions.
+    closeCompletion(view);
+    if (keepState && current) files.set(current, { state: view.state, scroll: view.scrollSnapshot() });
+    current = null;
   }
 
   function open(path, text) {
     if (path === current && (text === undefined || view.state.doc.toString() === text)) return;
-    remember();
+    leaveFile(true);
     const existing = files.get(path);
     const reuse = existing && (text === undefined || existing.state.doc.toString() === text);
     current = path;
@@ -204,7 +211,7 @@ export function createEditor(parent, options = {}) {
   }
 
   function reset() {
-    current = null;
+    leaveFile();
     files.clear();
     view.setState(makeState('', ''));
     notifyCursor(view.state);
@@ -214,9 +221,15 @@ export function createEditor(parent, options = {}) {
     open,
     reset,
     insert,
+    insertSymbol(code) {
+      if (!current) return;
+      if (!/\.typ$/i.test(current)) return insert(code);
+      view.dispatch(insertSymbolAtSelections(view.state, code), { userEvent: 'input', scrollIntoView: true });
+      view.focus();
+    },
     close(path) {
       if (path === current) {
-        current = null;
+        leaveFile();
         view.setState(makeState('', ''));
         notifyCursor(view.state);
       }
@@ -252,6 +265,7 @@ export function createEditor(parent, options = {}) {
       view.dispatch(lintDiagnostics(view.state, diagnostics));
     },
     destroy() {
+      leaveFile();
       files.clear();
       view.destroy();
     },

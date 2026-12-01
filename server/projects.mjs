@@ -16,7 +16,7 @@ export class HttpError extends Error {
 const hidden = new Set(['.git', '.hg', '.svn', '.DS_Store', 'node_modules', '.typst-studio.json']);
 const manifestName = '.typst-studio.json';
 const maxTextSize = 12 * 1024 * 1024;
-const stateDir = process.env.TYPST_STUDIO_STATE_DIR || path.join(os.homedir(), '.config', 'typst-studio');
+export const stateDir = process.env.TYPST_STUDIO_STATE_DIR || path.join(os.homedir(), '.config', 'typst-studio');
 const statePath = path.join(stateDir, 'recent.json');
 const projects = new Map();
 const idsByRoot = new Map();
@@ -44,11 +44,11 @@ function absolute(input) {
   return path.resolve(input);
 }
 
-async function readRecent() {
+export async function readRecent() {
   if (recent) return recent;
   try {
     const saved = JSON.parse(await fs.readFile(statePath, 'utf8'));
-    recent = Array.isArray(saved) ? saved.filter(item => typeof item === 'string').slice(0, 12) : [];
+    recent = Array.isArray(saved) ? saved.filter(item => typeof item === 'string') : [];
   } catch (error) {
     if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
     recent = [];
@@ -58,7 +58,7 @@ async function readRecent() {
 
 async function remember(root) {
   await serialize(statePath, async () => {
-    const updated = [root, ...(await readRecent()).filter(item => item !== root)].slice(0, 12);
+    const updated = [root, ...(await readRecent()).filter(item => item !== root)];
     await fs.mkdir(stateDir, { recursive: true, mode: 0o700 });
     await atomicWrite(statePath, JSON.stringify(updated), 0o600);
     recent = updated;
@@ -85,7 +85,7 @@ async function register(root) {
   const canonical = await fs.realpath(absolute(root));
   if (!(await fs.stat(canonical)).isDirectory()) throw new HttpError(400, 'Выберите папку проекта.');
   if (idsByRoot.has(canonical)) return projects.get(idsByRoot.get(canonical));
-  const project = { root: canonical, id: randomUUID(), entry: null };
+  const project = { root: canonical, id: randomUUID(), entry: null, entries: [] };
   projects.set(project.id, project);
   idsByRoot.set(canonical, project.id);
   return project;
@@ -114,7 +114,7 @@ export async function openProject(input, create) {
   const project = await register(target);
   const result = await describe(project);
   await remember(project.root);
-  return { ...result, recent: await readRecent() };
+  return { ...result, recent: (await readRecent()).slice(0, 12) };
 }
 
 function segments(relative) {
@@ -181,21 +181,27 @@ async function metadataText(file) {
   }
 }
 
-async function chooseEntry(project, files) {
-  const typFiles = files.filter(item => item.type === 'file' && item.path.toLowerCase().endsWith('.typ')).map(item => item.path);
-  if (!typFiles.length) return null;
-  let saved;
+async function readManifest(project) {
   try {
-    saved = JSON.parse(await metadataText(path.join(project.root, manifestName)) || '{}')?.entry;
+    const saved = JSON.parse(await metadataText(path.join(project.root, manifestName)) || '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
+    return {};
   }
-  if (typFiles.includes(saved)) return saved;
-  if (typFiles.includes('main.typ')) return 'main.typ';
+}
+
+async function chooseEntries(project, files) {
+  const typFiles = files.filter(item => item.type === 'file' && item.path.toLowerCase().endsWith('.typ')).map(item => item.path);
+  if (!typFiles.length) return [];
+  const saved = await readManifest(project);
+  if (Array.isArray(saved?.entries)) return [...new Set(saved.entries.filter(file => typFiles.includes(file)))];
+  if (typFiles.includes(saved?.entry)) return [saved.entry];
+  if (typFiles.includes('main.typ')) return ['main.typ'];
   const toml = await metadataText(path.join(project.root, 'typst.toml'));
   const section = toml.split(/^\s*\[package\]\s*(?:#.*)?$/m)[1]?.split(/^\s*\[/m)[0] || '';
   const declared = section.match(/^\s*entrypoint\s*=\s*["']([^"'\n]+)["']/m)?.[1]?.replace(/^\.\//, '');
-  return typFiles.includes(declared) ? declared : (typFiles.find(name => !name.includes('/')) || typFiles[0]);
+  return [typFiles.includes(declared) ? declared : (typFiles.find(name => !name.includes('/')) || typFiles[0])];
 }
 
 export async function describe(project) {
@@ -203,21 +209,37 @@ export async function describe(project) {
   const { generation } = changes(project);
   const files = [];
   await scan(project.root, '', files);
-  project.entry = await chooseEntry(project, files);
-  return { ...project, generation, name: path.basename(project.root) || project.root, files, recent: await readRecent() };
+  project.entries = await chooseEntries(project, files);
+  project.entry = project.entries[0] ?? null;
+  return { ...project, generation, name: path.basename(project.root) || project.root, files, recent: (await readRecent()).slice(0, 12) };
 }
 
-function writeEntry(project, entry) {
-  return atomicWrite(path.join(project.root, manifestName), JSON.stringify({ entry }, null, 2) + '\n', 0o644);
+async function writeEntries(project, entries) {
+  const manifest = { ...await readManifest(project), entry: entries[0] ?? null, entries };
+  return atomicWrite(path.join(project.root, manifestName), JSON.stringify(manifest, null, 2) + '\n', 0o644);
 }
 
-export async function setEntry(project, relative) {
+export async function setEntry(project, relative, action) {
   const file = await resolveFile(project, relative);
   if (path.extname(file).toLowerCase() !== '.typ' || !(await fs.stat(file)).isFile()) {
     throw new HttpError(400, 'Главным может быть только файл .typ.');
   }
-  await writeEntry(project, relative);
+  const { entries } = await describe(project);
+  const others = entries.filter(entry => entry !== relative);
+  let updated;
+  if (action === 'remove') updated = others;
+  else if (action === 'add') updated = entries.includes(relative) ? entries : [...entries, relative];
+  else if (action === undefined) updated = [relative, ...others]; // Older clients set the project default.
+  else throw new HttpError(400, 'Неизвестное действие со списком главных файлов.');
+  await writeEntries(project, updated);
   return describe(project);
+}
+
+export function buildTarget(project, requested) {
+  const entry = requested ?? project.entry;
+  if (!entry) throw new HttpError(422, 'Добавьте файл .typ в главные файлы проекта.');
+  if (!project.entries.includes(entry)) throw new HttpError(409, 'Файл больше не входит в список главных. Обновите проект.');
+  return { ...project, entry };
 }
 
 async function readTextFile(file) {
@@ -307,13 +329,14 @@ export async function renameFile(project, { path: from, to }) {
   if (info.isDirectory() && destination.startsWith(source + path.sep)) {
     throw new HttpError(400, 'Нельзя переместить папку внутрь неё самой.');
   }
-  const selected = project.entry;
-  const movesEntry = selected === from || selected?.startsWith(from + '/');
+  const { entries } = await describe(project);
+  const moved = entry => entry === from || entry.startsWith(from + '/');
   await moveWithoutReplacement(source, destination, info);
-  if (movesEntry) {
-    const updated = to + selected.slice(from.length);
+  if (entries.some(moved)) {
+    const updated = entries.map(entry => moved(entry) ? to + entry.slice(from.length) : entry)
+      .filter(entry => entry.toLowerCase().endsWith('.typ'));
     try {
-      await writeEntry(project, updated.toLowerCase().endsWith('.typ') ? updated : null);
+      await writeEntries(project, updated);
     } catch (error) {
       await moveWithoutReplacement(destination, source, info);
       throw error;

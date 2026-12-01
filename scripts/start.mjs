@@ -1,5 +1,4 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
@@ -11,5 +10,5 @@ function run(script, args = []) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 run('scripts/setup-tools.mjs');
-if (!existsSync('dist/index.html')) run(resolve('node_modules/vite/bin/vite.js'), ['build']);
+run(resolve('node_modules/vite/bin/vite.js'), ['build']);
 await import('../server/index.mjs');

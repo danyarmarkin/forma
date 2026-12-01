@@ -269,10 +269,22 @@ button {
 .tree-row .entry-dot {
   margin-left: auto;
   margin-right: 5px;
-  background: #b39adc;
+  border: 1px solid #b39adc;
   width: 5px;
   height: 5px;
   border-radius: 50%;
+}
+.tree-row .entry-dot.current-main {
+  background: #b39adc;
+}
+.main-file-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(16vw, 200px);
+  font-size: 11px;
+  font-weight: 450;
+  color: #777386;
 }
 .tree-empty {
   font-size: 12px;
@@ -330,29 +342,6 @@ button {
 .zoom-label:hover {
   background: #ebe9f2;
   color: #493b6c;
-}
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #797581;
-  font-size: 12px;
-  min-width: 0;
-}
-.crumb .icon {
-  width: 13px;
-  color: #aaa7b4;
-}
-.crumb button {
-  font-weight: 550;
-  color: #393543;
-  padding: 3px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.crumb button:hover {
-  text-decoration: underline;
 }
 .top-spacer,
 .status-spacer {
@@ -916,8 +905,6 @@ kbd {
     padding: 0 8px;
   }
   .local-badge,
-  .crumb > span,
-  .crumb > .icon,
   .encoding,
   #save-state:empty {
     display: none;
